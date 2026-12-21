@@ -10,24 +10,34 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.avnish.blockblastbot.automation.CalibrationConfig
 import com.avnish.blockblastbot.automation.GameAccessibilityService
+import com.avnish.blockblastbot.automation.GameAutomationEngine
 import com.avnish.blockblastbot.capture.ScreenCaptureService
 
 class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
+    private lateinit var calibrationInput: EditText
     private var receiverRegistered = false
 
-    private val captureReceiver = object : BroadcastReceiver() {
+    private val statusReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            val width = intent?.getIntExtra(ScreenCaptureService.EXTRA_WIDTH, 0) ?: 0
-            val height = intent?.getIntExtra(ScreenCaptureService.EXTRA_HEIGHT, 0) ?: 0
-            val frames = intent?.getLongExtra(ScreenCaptureService.EXTRA_FRAME_COUNT, 0L) ?: 0L
-            if (::status.isInitialized && width > 0 && height > 0) {
-                status.text = "Capture active : ${width} × ${height} px — ${frames} images reçues.\nReconnaissance du plateau en préparation."
+            when (intent?.action) {
+                ScreenCaptureService.ACTION_FRAME -> {
+                    val width = intent.getIntExtra(ScreenCaptureService.EXTRA_WIDTH, 0)
+                    val height = intent.getIntExtra(ScreenCaptureService.EXTRA_HEIGHT, 0)
+                    val frames = intent.getLongExtra(ScreenCaptureService.EXTRA_FRAME_COUNT, 0L)
+                    if (width > 0 && height > 0) status.text = "Capture active : ${width} × ${height} px — ${frames} images."
+                }
+                GameAutomationEngine.ACTION_STATUS -> {
+                    status.text = intent.getStringExtra(GameAutomationEngine.EXTRA_STATUS) ?: "État du bot mis à jour."
+                }
             }
         }
     }
@@ -39,13 +49,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        ContextCompat.registerReceiver(this, captureReceiver, IntentFilter(ScreenCaptureService.ACTION_FRAME), ContextCompat.RECEIVER_NOT_EXPORTED)
+        val filter = IntentFilter().apply {
+            addAction(ScreenCaptureService.ACTION_FRAME)
+            addAction(GameAutomationEngine.ACTION_STATUS)
+        }
+        ContextCompat.registerReceiver(this, statusReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         receiverRegistered = true
     }
 
     override fun onStop() {
         if (receiverRegistered) {
-            unregisterReceiver(captureReceiver)
+            unregisterReceiver(statusReceiver)
             receiverRegistered = false
         }
         super.onStop()
@@ -57,44 +71,69 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildScreen() {
-        val root = LinearLayout(this).apply {
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(28, 36, 28, 36)
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(24, 28, 24, 28)
             setBackgroundColor(0xFF101116.toInt())
         }
         content.addView(TextView(this).apply {
             text = "BLOCK BLAST AI"
-            textSize = 28f
+            textSize = 27f
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
         }, matchWidth())
-
         content.addView(TextView(this).apply {
-            text = "Assistant pour le vrai jeu Block Blast"
+            text = "Bot pour le vrai jeu Block Blast"
             textSize = 14f
             setTextColor(0xFFB8B8C5.toInt())
             gravity = Gravity.CENTER
-            setPadding(0, 12, 0, 28)
+            setPadding(0, 8, 0, 20)
         }, matchWidth())
 
         status = TextView(this).apply {
-            textSize = 15f
+            textSize = 14f
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
-            setPadding(0, 12, 0, 24)
+            setPadding(0, 10, 0, 18)
         }
         content.addView(status, matchWidth())
 
-        content.addView(actionButton("Autoriser la capture d’écran") { requestScreenCapture() }, matchWidth())
-        content.addView(actionButton("Activer les gestes Android") {
+        content.addView(actionButton("1. Autoriser la capture d’écran") { requestScreenCapture() }, matchWidth())
+        content.addView(actionButton("2. Activer les gestes Android") {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }, matchWidth())
+
+        content.addView(TextView(this).apply {
+            text = "CALIBRATION DE L'ÉCRAN"
+            textSize = 16f
+            setTextColor(0xFFFFFFFF.toInt())
+            setPadding(0, 18, 0, 8)
+        }, matchWidth())
+        content.addView(TextView(this).apply {
+            text = "Entre 16 coordonnées normalisées entre 0 et 1, séparées par des virgules. Ordre : plateau (gauche,haut,droite,bas), puis les trois zones des pièces dans le même ordre. Mesure les rectangles sur la capture complète. Ne démarre pas avec des valeurs estimées."
+            textSize = 12f
+            setTextColor(0xFFB8B8C5.toInt())
+        }, matchWidth())
+        calibrationInput = EditText(this).apply {
+            setText(getSharedPreferences(CalibrationConfig.PREFS, Context.MODE_PRIVATE)
+                .getString(CalibrationConfig.KEY_RECTANGLES, ""))
+            hint = "16 valeurs séparées par des virgules"
+            textSize = 13f
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF888899.toInt())
+            minLines = 3
+            maxLines = 5
+            gravity = Gravity.TOP
+            setPadding(12, 12, 12, 12)
+            setBackgroundColor(0xFF252630.toInt())
+        }
+        content.addView(calibrationInput, matchWidth())
         content.addView(actionButton("Enregistrer la calibration") { saveCalibration() }, matchWidth())
         content.addView(actionButton("Démarrer le bot") {
             startService(Intent(this, ScreenCaptureService::class.java).setAction(ScreenCaptureService.ACTION_AUTOMATION_START))
         }, matchWidth())
-        content.addView(actionButton("Mettre le bot en pause") {
+        content.addView(actionButton("Mettre en pause") {
             startService(Intent(this, ScreenCaptureService::class.java).setAction(ScreenCaptureService.ACTION_AUTOMATION_PAUSE))
         }, matchWidth())
         content.addView(actionButton("Arrêter la capture") {
@@ -102,15 +141,22 @@ class MainActivity : AppCompatActivity() {
             status.text = "Capture arrêtée."
         }, matchWidth())
 
-        content.addView(TextView(this).apply {
-            text = "La capture utilise l’autorisation Android officielle et affiche une notification pendant son fonctionnement. Cette version vérifie la réception des images ; la détection automatique des cases et le jeu autonome restent à intégrer et à tester sur le téléphone."
-            textSize = 12f
-            setTextColor(0xFFB8B8C5.toInt())
-            setPadding(0, 28, 0, 0)
-        }, matchWidth())
-
-        setContentView(root)
+        val scroll = ScrollView(this).apply { addView(content) }
+        setContentView(scroll)
         refreshStatus()
+    }
+
+    private fun saveCalibration() {
+        val config = CalibrationConfig.parse(calibrationInput.text.toString())
+        if (config == null) {
+            status.text = "Calibration invalide : exactement 16 coordonnées valides sont nécessaires."
+            return
+        }
+        getSharedPreferences(CalibrationConfig.PREFS, Context.MODE_PRIVATE).edit()
+            .putString(CalibrationConfig.KEY_RECTANGLES, config.encode())
+            .putBoolean("calibrated", true)
+            .apply()
+        status.text = "Calibration enregistrée. Vérifie les zones avant de démarrer."
     }
 
     private fun requestScreenCapture() {
@@ -119,7 +165,7 @@ class MainActivity : AppCompatActivity() {
         startActivityForResult(manager.createScreenCaptureIntent(), REQUEST_CAPTURE)
     }
 
-    @Deprecated("Activity result is used for compatibility with the current simple activity.")
+    @Deprecated("Activity result is retained for compatibility with the current activity.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQUEST_CAPTURE && resultCode == Activity.RESULT_OK && data != null) {
@@ -128,18 +174,18 @@ class MainActivity : AppCompatActivity() {
                 putExtra(ScreenCaptureService.EXTRA_PERMISSION_DATA, data)
             }
             ContextCompat.startForegroundService(this, serviceIntent)
-            status.text = "Autorisation accordée. Démarrage de la capture…"
+            status.text = "Autorisation accordée. Capture en démarrage…"
         } else if (requestCode == REQUEST_CAPTURE) {
-            status.text = "Capture non autorisée. Tu peux réessayer quand tu veux."
+            status.text = "Capture non autorisée."
         }
     }
 
     private fun refreshStatus() {
         if (!::status.isInitialized) return
         status.text = if (GameAccessibilityService.instance != null) {
-            "Service de gestes Android activé.\nAutorise la capture pour commencer."
+            "Service de gestes activé. Autorise la capture et configure la calibration."
         } else {
-            "Active le service de gestes et autorise la capture d’écran."
+            "Active le service de gestes Android et autorise la capture."
         }
     }
 
@@ -153,7 +199,7 @@ class MainActivity : AppCompatActivity() {
     private fun matchWidth() = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
         LinearLayout.LayoutParams.WRAP_CONTENT
-    ).apply { bottomMargin = 10 }
+    ).apply { bottomMargin = 8 }
 
     companion object {
         private const val REQUEST_CAPTURE = 4101
