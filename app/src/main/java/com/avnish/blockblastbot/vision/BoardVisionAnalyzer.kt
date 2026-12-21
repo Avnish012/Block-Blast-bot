@@ -6,7 +6,6 @@ import android.graphics.RectF
 import com.avnish.blockblastbot.solver.Board
 import com.avnish.blockblastbot.solver.Cell
 import com.avnish.blockblastbot.solver.Piece
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -61,7 +60,7 @@ class BoardVisionAnalyzer(
                     if (isBrightTile(bitmap, x, y, pitchX, pitchY)) add(Cell(row, col))
                 }
             }
-            normalize(cells)
+            if (cells.isEmpty()) null else normalize(cells)
         }
 
         return DetectedGameState(
@@ -131,7 +130,7 @@ class BoardVisionAnalyzer(
 
 data class DetectedGameState(
     val board: Board,
-    val pieces: List<Piece>,
+    val pieces: List<Piece?>,
     val screenWidth: Int,
     val screenHeight: Int
 )
