@@ -133,7 +133,8 @@ class ScreenCaptureService : Service() {
                 } finally {
                     image.close()
                 }
-                frameCount++\n                val now = SystemClock.elapsedRealtime()
+                frameCount++
+                val now = SystemClock.elapsedRealtime()
                 if (now - lastBroadcastAt >= 1000L) {
                     lastBroadcastAt = now
                     sendBroadcast(Intent(ACTION_FRAME).setPackage(packageName).apply {
