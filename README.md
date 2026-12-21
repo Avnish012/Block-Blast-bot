@@ -29,6 +29,7 @@ Application Android native conçue pour analyser et jouer au **véritable jeu Bl
 - [x] Capture MediaProjection avec notification persistante.
 - [x] Transmission des bitmaps capturés à l'analyseur.
 - [x] Première reconnaissance de la grille et des pièces par échantillonnage de pixels.
+- [x] Échelle des pièces du support et point de départ du glissement adaptés aux blocs plus petits (estimation initiale 47%, à valider sur téléphone).
 - [x] Calibration manuelle de quatre rectangles (plateau + trois emplacements de pièces).
 - [x] Contrôles Démarrer / Pause / Arrêter.
 - [x] Connexion du solveur aux gestes Android.
@@ -50,7 +51,7 @@ Dans l'application, saisir 16 nombres séparés par des virgules, tous compris e
 3. Zone de la pièce 2 : gauche, haut, droite, bas.
 4. Zone de la pièce 3 : gauche, haut, droite, bas.
 
-Les coordonnées sont normalisées par rapport à la capture complète. Les rectangles doivent entourer précisément le plateau et chaque emplacement de pièce. Les exemples de coordonnées ne sont pas universels.
+Les coordonnées sont normalisées par rapport à la capture complète. Les rectangles doivent entourer précisément le plateau et chaque pièce (son contour complet). Les blocs du support sont estimés à 47% de la taille d'une case du plateau ; cette estimation doit être vérifiée sur le téléphone. Les exemples de coordonnées ne sont pas universels.
 
 ## Utilisation prévue
 
