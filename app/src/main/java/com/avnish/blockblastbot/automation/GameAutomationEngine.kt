@@ -2,6 +2,7 @@ package com.avnish.blockblastbot.automation
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.RectF
 import com.avnish.blockblastbot.solver.MoveSolver
 import com.avnish.blockblastbot.vision.BoardVisionAnalyzer
 import com.avnish.blockblastbot.vision.DetectedGameState
