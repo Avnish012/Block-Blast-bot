@@ -63,14 +63,14 @@ class MainActivity : AppCompatActivity() {
             setPadding(28, 36, 28, 36)
             setBackgroundColor(0xFF101116.toInt())
         }
-        root.addView(TextView(this).apply {
+        content.addView(TextView(this).apply {
             text = "BLOCK BLAST AI"
             textSize = 28f
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
         }, matchWidth())
 
-        root.addView(TextView(this).apply {
+        content.addView(TextView(this).apply {
             text = "Assistant pour le vrai jeu Block Blast"
             textSize = 14f
             setTextColor(0xFFB8B8C5.toInt())
@@ -84,18 +84,25 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
             setPadding(0, 12, 0, 24)
         }
-        root.addView(status, matchWidth())
+        content.addView(status, matchWidth())
 
-        root.addView(actionButton("Autoriser la capture d’écran") { requestScreenCapture() }, matchWidth())
-        root.addView(actionButton("Activer les gestes Android") {
+        content.addView(actionButton("Autoriser la capture d’écran") { requestScreenCapture() }, matchWidth())
+        content.addView(actionButton("Activer les gestes Android") {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }, matchWidth())
-        root.addView(actionButton("Arrêter la capture") {
+        content.addView(actionButton("Enregistrer la calibration") { saveCalibration() }, matchWidth())
+        content.addView(actionButton("Démarrer le bot") {
+            startService(Intent(this, ScreenCaptureService::class.java).setAction(ScreenCaptureService.ACTION_AUTOMATION_START))
+        }, matchWidth())
+        content.addView(actionButton("Mettre le bot en pause") {
+            startService(Intent(this, ScreenCaptureService::class.java).setAction(ScreenCaptureService.ACTION_AUTOMATION_PAUSE))
+        }, matchWidth())
+        content.addView(actionButton("Arrêter la capture") {
             startService(Intent(this, ScreenCaptureService::class.java).setAction(ScreenCaptureService.ACTION_STOP))
             status.text = "Capture arrêtée."
         }, matchWidth())
 
-        root.addView(TextView(this).apply {
+        content.addView(TextView(this).apply {
             text = "La capture utilise l’autorisation Android officielle et affiche une notification pendant son fonctionnement. Cette version vérifie la réception des images ; la détection automatique des cases et le jeu autonome restent à intégrer et à tester sur le téléphone."
             textSize = 12f
             setTextColor(0xFFB8B8C5.toInt())
