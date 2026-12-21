@@ -1,53 +1,65 @@
 # Block Blast Bot
 
-Application Android native qui analyse et joue automatiquement au **véritable jeu Block Blast** affiché sur le téléphone.
+Application Android native conçue pour analyser et jouer automatiquement au **véritable jeu Block Blast** affiché sur le téléphone.
 
 > Projet indépendant, non affilié à Hungry Studio. Il ne contient pas de copie du jeu original.
 
-## Objectif
+## Objectif final
 
-- Reconnaître la grille et les pièces depuis l'écran du téléphone.
-- Calculer une séquence de placements avec un moteur de recherche.
-- Exécuter les glisser-déposer via un service d'accessibilité Android.
-- Proposer Démarrer, Pause et Arrêter.
-- Demander explicitement les autorisations Android nécessaires.
+- Capturer l'écran du jeu après autorisation Android.
+- Reconnaître les 8 × 8 cases (ou la dimension réellement détectée), les pièces disponibles et leur position.
+- Calculer une séquence de placements légaux.
+- Exécuter les glisser-déposer via le service d'accessibilité Android.
+- Continuer à analyser le plateau après chaque coup jusqu'à ce qu'aucun placement ne soit possible.
+- Proposer Démarrer, Pause et Arrêter et permettre l'arrêt immédiat.
 
 ## Architecture
 
 - **Kotlin / Android** : application et interface.
-- **Solver Kotlin** : moteur de décision indépendant de l'interface.
-- **MediaProjection (étape suivante)** : capture d'écran avec consentement système.
-- **AccessibilityService** : gestes tactiles autorisés par l'utilisateur.
-- **Tests unitaires** : validation du moteur sur des grilles synthétiques.
+- **MediaProjection** : capture d'écran après confirmation système, avec notification de premier plan.
+- **ImageReader** : réception et libération des images capturées.
+- **Vision (à compléter)** : détection des limites du plateau, cellules occupées et trois pièces.
+- **Solver Kotlin** : recherche de placements légaux et évaluation de la position.
+- **AccessibilityService** : gestes tactiles autorisés explicitement dans les paramètres Android.
+- **Tests unitaires** : validation du modèle de plateau et du moteur de décision.
 
 ## État du développement
 
-### Première étape
+### Base Android et capture
 - [x] Structure Android native initiale.
 - [x] Interface de contrôle.
-- [x] Service d'accessibilité déclaré.
+- [x] Service d'accessibilité déclaré avec capacité de gestes.
 - [x] Premier moteur de placement déterministe.
-- [ ] Capture d'écran MediaProjection.
-- [ ] Reconnaissance visuelle adaptative de la grille et du plateau de pièces.
-- [ ] Calibration des coordonnées et gestes de glisser-déposer.
-- [ ] Tests sur le vrai jeu et APK de release.
+- [x] Demande de permission MediaProjection par la boîte de dialogue Android.
+- [x] Service de capture au premier plan avec notification persistante.
+- [x] Réception des images via ImageReader et compteur de frames.
+- [x] Arrêt et libération des ressources de capture.
+- [ ] Reconnaissance visuelle du plateau et des pièces.
+- [ ] Calibration des coordonnées des trois emplacements de pièces et des cases.
+- [ ] Orchestration Démarrer / Pause / Reprendre / Arrêter.
+- [ ] Exécution séquentielle des gestes avec vérification du résultat après chaque coup.
+- [ ] Tests sur le vrai jeu et APK de release signé.
+
+**Important :** cette étape confirme la réception des images, mais ne joue pas encore automatiquement. La vision et la calibration doivent être ajoutées avant d'autoriser des gestes automatiques.
 
 ## Construire
 
-Ouvrir le dossier dans Android Studio avec Android SDK installé, puis lancer :
+Dans Android Studio, ouvrir le dépôt puis lancer :
 
 ```bash
-./gradlew assembleDebug
+gradle testDebugUnitTest
+gradle assembleDebug
 ```
 
-Le projet cible Android 8.0 (API 26) et versions ultérieures.
+Le projet cible Android 8.0 (API 26) et versions ultérieures, compile avec Android SDK 35 et Java 17.
 
-## Utilisation prévue
+## Utilisation de la capture
 
 1. Ouvrir Block Blast et démarrer une partie.
 2. Ouvrir Block Blast Bot.
-3. Accorder les autorisations expliquées dans l'application.
-4. Démarrer l'analyse, puis laisser le bot jouer.
-5. Utiliser Pause ou Arrêter à tout moment.
+3. Appuyer sur **Autoriser la capture d'écran** et accepter la boîte de dialogue Android.
+4. Android affiche une notification tant que la capture fonctionne.
+5. Appuyer sur **Arrêter la capture** pour libérer la session.
+6. Activer le service d'accessibilité uniquement lorsque les gestes seront nécessaires.
 
-La capture d'écran et les gestes ne seront activés qu'après consentement explicite de l'utilisateur. La précision dépendra du thème, de la résolution et de la version du jeu.
+La capture est soumise au consentement Android et ne doit pas être utilisée pour enregistrer ou transmettre l'écran. Les images restent traitées localement dans l'application.
