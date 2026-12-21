@@ -69,10 +69,15 @@ class GameAutomationEngine(context: Context) {
         val board = calibration.board
         val cellW = board.width() * bitmap.width / state.board.cols
         val cellH = board.height() * bitmap.height / state.board.rows
-        val startX = source.centerX() * bitmap.width
-        val startY = source.centerY() * bitmap.height
-        val endX = (board.left * bitmap.width) + (move.col + available[move.pieceIndex].second.width / 2f) * cellW
-        val endY = (board.top * bitmap.height) + (move.row + available[move.pieceIndex].second.height / 2f) * cellH
+        val selectedPiece = available[move.pieceIndex].second
+        // Anchor on an occupied block so hollow shapes do not start from an empty cell.
+        val anchor = selectedPiece.cells.first()
+        val sourceLeft = source.centerX() * bitmap.width - selectedPiece.width * cellW / 2f
+        val sourceTop = source.centerY() * bitmap.height - selectedPiece.height * cellH / 2f
+        val startX = sourceLeft + (anchor.col + 0.5f) * cellW
+        val startY = sourceTop + (anchor.row + 0.5f) * cellH
+        val endX = (board.left * bitmap.width) + (move.col + anchor.col + 0.5f) * cellW
+        val endY = (board.top * bitmap.height) + (move.row + anchor.row + 0.5f) * cellH
 
         val service = GameAccessibilityService.instance
         if (service == null) {
