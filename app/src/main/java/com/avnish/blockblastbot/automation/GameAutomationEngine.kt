@@ -2,11 +2,9 @@ package com.avnish.blockblastbot.automation
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.RectF
 import com.avnish.blockblastbot.solver.MoveSolver
 import com.avnish.blockblastbot.vision.BoardVisionAnalyzer
 import com.avnish.blockblastbot.vision.DetectedGameState
-import kotlin.math.roundToInt
 
 /**
  * Executes at most one move for each stable, newly observed board state.
@@ -122,8 +120,10 @@ data class CalibrationConfig(val board: RectF, val pieces: List<RectF>) {
 
     companion object {
         fun parse(value: String): CalibrationConfig? {
-            val numbers = value.split(",").mapNotNull { it.trim().toFloatOrNull() }
-            if (numbers.size != 16 || numbers.any { !it.isFinite() }) return null
+            val tokens = value.split(",")
+            if (tokens.size != 16) return null
+            val numbers = tokens.map { it.trim().toFloatOrNull() ?: return null }
+            if (numbers.any { !it.isFinite() }) return null
             val rects = numbers.chunked(4).map { RectF(it[0], it[1], it[2], it[3]) }
             if (rects.any {
                     it.left < 0f || it.top < 0f || it.right > 1f || it.bottom > 1f ||
