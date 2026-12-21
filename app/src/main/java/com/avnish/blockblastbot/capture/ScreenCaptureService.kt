@@ -24,7 +24,7 @@ import android.view.WindowManager
 
 /**
  * Keeps the user's explicitly approved screen-capture session alive.
- * Frames are currently counted and reported; game-board recognition is the next layer.
+ * Captured frames are processed locally by the calibrated automation engine.
  */
 class ScreenCaptureService : Service() {
     private var projection: MediaProjection? = null
@@ -178,8 +178,9 @@ class ScreenCaptureService : Service() {
         virtualDisplay = null
         imageReader?.close()
         imageReader = null
-        projection?.stop()
+        val activeProjection = projection
         projection = null
+        activeProjection?.stop()
         stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
