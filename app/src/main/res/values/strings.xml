@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">Block Blast Bot</string>
     <string name="accessibility_service_label">Block Blast Bot - gestes</string>
-    <string name="accessibility_service_description">Exécute les gestes de placement demandés par le bot lorsque vous activez l'automatisation.</string>
+    <string name="accessibility_service_description">Active les gestes de placement lorsque l’automatisation est utilisée.</string>
 </resources>
