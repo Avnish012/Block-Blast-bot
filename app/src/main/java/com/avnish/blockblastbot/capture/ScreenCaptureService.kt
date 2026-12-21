@@ -10,7 +10,6 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
 import android.graphics.Bitmap
-import java.nio.ByteBuffer
 import com.avnish.blockblastbot.automation.GameAutomationEngine
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -101,7 +100,25 @@ class ScreenCaptureService : Service() {
             imageReader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
             imageReader?.setOnImageAvailableListener({ reader ->
                 val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
-                try {\n                    val plane = image.planes[0]\n                    val buffer = plane.buffer\n                    val pixelStride = plane.pixelStride\n                    val rowStride = plane.rowStride\n                    val rowPadding = rowStride - pixelStride * image.width\n                    val paddedWidth = image.width + rowPadding / pixelStride\n                    val padded = Bitmap.createBitmap(paddedWidth, image.height, Bitmap.Config.ARGB_8888)\n                    padded.copyPixelsFromBuffer(buffer)\n                    val frame = if (paddedWidth == image.width) padded else Bitmap.createBitmap(padded, 0, 0, image.width, image.height)\n                    if (frame !== padded) padded.recycle()\n                    automationEngine.processFrame(frame)\n                    frame.recycle()\n                } catch (error: Exception) {\n                    Log.w(TAG, "Unable to decode captured frame", error)\n                } finally {\n                    image.close()\n                }\n                frameCount++\n                val now = SystemClock.elapsedRealtime()
+                try {
+                    val plane = image.planes[0]
+                    val buffer = plane.buffer
+                    val pixelStride = plane.pixelStride
+                    val rowStride = plane.rowStride
+                    val rowPadding = rowStride - pixelStride * image.width
+                    val paddedWidth = image.width + rowPadding / pixelStride
+                    val padded = Bitmap.createBitmap(paddedWidth, image.height, Bitmap.Config.ARGB_8888)
+                    padded.copyPixelsFromBuffer(buffer)
+                    val frame = if (paddedWidth == image.width) padded else Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
+                    if (frame !== padded) padded.recycle()
+                    automationEngine.processFrame(frame)
+                    frame.recycle()
+                } catch (error: Exception) {
+                    Log.w(TAG, "Unable to decode captured frame", error)
+                } finally {
+                    image.close()
+                }
+                frameCount++\n                val now = SystemClock.elapsedRealtime()
                 if (now - lastBroadcastAt >= 1000L) {
                     lastBroadcastAt = now
                     sendBroadcast(Intent(ACTION_FRAME).setPackage(packageName).apply {
