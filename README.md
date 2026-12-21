@@ -36,7 +36,8 @@ Application Android native conçue pour analyser et jouer au **véritable jeu Bl
 - [ ] Calibration guidée par toucher sur le Galaxy A22 5G.
 - [ ] Ajustement de la vision aux thèmes, couleurs et animations de la version Block Blast installée.
 - [ ] Validation sur captures réelles et longues parties.
-- [ ] Build réussi et APK vérifié sur le téléphone.
+- [x] Tests unitaires et compilation de l'APK debug réussis sur GitHub Actions (commit `ffa10a9`).
+- [ ] Installation et validation du comportement sur le Galaxy A22 5G.
 
 **Important :** la chaîne capture → analyse → solveur → geste est maintenant reliée dans le code, mais la reconnaissance pixel reste expérimentale. Les 16 coordonnées doivent être mesurées sur l'écran réel. Ne démarre pas avec des rectangles approximatifs : le bot pourrait faire glisser une pièce au mauvais endroit. La compilation et le comportement sur le téléphone ne sont pas encore confirmés.
 
