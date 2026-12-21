@@ -70,13 +70,16 @@ class GameAutomationEngine(context: Context) {
         val board = calibration.board
         val cellW = board.width() * bitmap.width / state.board.cols
         val cellH = board.height() * bitmap.height / state.board.rows
+        // Tray blocks are initially estimated at 47% of board-cell pitch.
+        val pieceCellW = cellW * 0.47f
+        val pieceCellH = cellH * 0.47f
         val selectedPiece = available[move.pieceIndex].second
         // Anchor on an occupied block so hollow shapes do not start from an empty cell.
         val anchor = selectedPiece.cells.first()
-        val sourceLeft = source.centerX() * bitmap.width - selectedPiece.width * cellW / 2f
-        val sourceTop = source.centerY() * bitmap.height - selectedPiece.height * cellH / 2f
-        val startX = sourceLeft + (anchor.col + 0.5f) * cellW
-        val startY = sourceTop + (anchor.row + 0.5f) * cellH
+        val sourceLeft = source.centerX() * bitmap.width - selectedPiece.width * pieceCellW / 2f
+        val sourceTop = source.centerY() * bitmap.height - selectedPiece.height * pieceCellH / 2f
+        val startX = sourceLeft + (anchor.col + 0.5f) * pieceCellW
+        val startY = sourceTop + (anchor.row + 0.5f) * pieceCellH
         val endX = (board.left * bitmap.width) + (move.col + anchor.col + 0.5f) * cellW
         val endY = (board.top * bitmap.height) + (move.row + anchor.row + 0.5f) * cellH
 
