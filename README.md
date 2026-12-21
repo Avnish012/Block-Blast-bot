@@ -40,6 +40,17 @@ Application Android native conçue pour analyser et jouer automatiquement au **v
 - [ ] Exécution séquentielle des gestes avec vérification du résultat après chaque coup.
 - [ ] Tests sur le vrai jeu et APK de release signé.
 
+
+### Première couche de vision (en développement)
+- [x] Analyseur Kotlin de pixels pour une grille 8 × 8 et trois zones de pièces.
+- [x] Seuils configurables pour repérer les blocs colorés.
+- [x] Calibration par rectangles normalisés afin d'éviter de supposer les mêmes coordonnées sur tous les téléphones.
+- [ ] Écran de calibration guidée sur le Galaxy A22 5G.
+- [ ] Transmission des bitmaps capturés à l'analyseur en temps réel.
+- [ ] Validation visuelle sur plusieurs captures réelles du jeu avant d'autoriser les gestes.
+
+L'analyseur ajouté est une première base : il ne doit pas être considéré comme validé sur le jeu réel. Les rectangles d'exemple sont indicatifs et doivent être calibrés sur l'écran du téléphone. Aucun geste automatique n'est déclenché à ce stade.
+
 **Important :** cette étape confirme la réception des images, mais ne joue pas encore automatiquement. La vision et la calibration doivent être ajoutées avant d'autoriser des gestes automatiques.
 
 ## Construire
