@@ -21,12 +21,14 @@ class BoardVisionAnalyzer(
     private val pieceRegions: List<RectF>,
     private val boardSize: Int = 8,
     private val pieceGridSize: Int = 5,
+    private val pieceCellScale: Float = 0.47f,
     private val saturationThreshold: Float = 0.20f,
     private val brightnessThreshold: Float = 0.34f
 ) {
     init {
         require(boardSize > 0)
         require(pieceGridSize > 0)
+        require(pieceCellScale in 0.30f..0.80f)
         require(pieceRegions.size == 3) { "Exactly three piece tray regions are required." }
         require(valid(boardRegion) && pieceRegions.all(::valid)) {
             "Calibration rectangles must be normalized and non-empty."
@@ -47,8 +49,9 @@ class BoardVisionAnalyzer(
 
         val pieces = pieceRegions.map { region ->
             val rect = pixels(region, bitmap.width, bitmap.height)
-            val pitchX = cellWidth
-            val pitchY = cellHeight
+            // Tray blocks are smaller than board cells in the real game.
+            val pitchX = cellWidth * pieceCellScale
+            val pitchY = cellHeight * pieceCellScale
             val gridWidth = (rect.width() / pitchX).roundToInt().coerceIn(1, pieceGridSize)
             val gridHeight = (rect.height() / pitchY).roundToInt().coerceIn(1, pieceGridSize)
             val originX = rect.exactCenterX() - (gridWidth * pitchX / 2f)
