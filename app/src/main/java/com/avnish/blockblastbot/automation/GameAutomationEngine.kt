@@ -1,0 +1,141 @@
+package com.avnish.blockblastbot.automation
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.RectF
+import com.avnish.blockblastbot.solver.MoveSolver
+import com.avnish.blockblastbot.vision.BoardVisionAnalyzer
+import com.avnish.blockblastbot.vision.DetectedGameState
+import kotlin.math.roundToInt
+
+/**
+ * Executes at most one move for each stable, newly observed board state.
+ * It is deliberately disabled until the user saves a screen-specific calibration.
+ */
+class GameAutomationEngine(context: Context) {
+    private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val solver = MoveSolver()
+
+    @Volatile private var running = false
+    @Volatile private var gestureInFlight = false
+    private var previousFingerprint: Int? = null
+    private var stableFingerprint: Int? = null
+    private var stableFrames = 0
+
+    fun start(): Boolean {
+        if (!preferences.getBoolean(KEY_CALIBRATED, false)) return false
+        running = true
+        previousFingerprint = null
+        stableFingerprint = null
+        stableFrames = 0
+        return true
+    }
+
+    fun pause() { running = false }
+    fun isRunning() = running
+
+    fun processFrame(bitmap: Bitmap) {
+        if (!running || gestureInFlight) return
+        val calibration = CalibrationConfig.fromPreferences(preferences) ?: return
+        val analyzer = try {
+            BoardVisionAnalyzer(calibration.board, calibration.pieces)
+        } catch (_: IllegalArgumentException) {
+            running = false
+            return
+        }
+        val state = try {
+            analyzer.analyze(bitmap)
+        } catch (_: Exception) {
+            return
+        }
+        val fingerprint = fingerprint(state)
+        if (fingerprint == stableFingerprint) stableFrames++ else {
+            stableFingerprint = fingerprint
+            stableFrames = 1
+        }
+        if (stableFrames < REQUIRED_STABLE_FRAMES || fingerprint == previousFingerprint) return
+
+        val available = state.pieces.mapIndexedNotNull { originalIndex, piece ->
+            piece?.let { originalIndex to it }
+        }
+        if (available.isEmpty()) return
+        val result = solver.solve(state.board, available.map { it.second })
+        val move = result.moves.firstOrNull() ?: run {
+            running = false
+            broadcastStatus("Aucun placement légal détecté. Partie terminée ou reconnaissance à vérifier.")
+            return
+        }
+        val originalPieceIndex = available[move.pieceIndex].first
+        val source = calibration.pieces[originalPieceIndex]
+        val board = calibration.board
+        val cellW = board.width() * bitmap.width / state.board.cols
+        val cellH = board.height() * bitmap.height / state.board.rows
+        val startX = source.centerX() * bitmap.width
+        val startY = source.centerY() * bitmap.height
+        val endX = (board.left * bitmap.width) + (move.col + available[move.pieceIndex].second.width / 2f) * cellW
+        val endY = (board.top * bitmap.height) + (move.row + available[move.pieceIndex].second.height / 2f) * cellH
+
+        val service = GameAccessibilityService.instance
+        if (service == null) {
+            running = false
+            broadcastStatus("Active d'abord le service de gestes Android.")
+            return
+        }
+        gestureInFlight = true
+        service.drag(startX, startY, endX, endY, 420L) { success ->
+            gestureInFlight = false
+            if (success) {
+                previousFingerprint = fingerprint
+                broadcastStatus("Coup envoyé. Analyse du plateau après le déplacement…")
+            } else {
+                broadcastStatus("Geste refusé par Android. Vérifie l'autorisation d'accessibilité.")
+                running = false
+            }
+        }
+    }
+
+    private fun fingerprint(state: DetectedGameState): Int {
+        var result = state.board.occupied.hashCode()
+        state.pieces.forEach { result = 31 * result + (it?.cells?.hashCode() ?: -1) }
+        return result
+    }
+
+    private fun broadcastStatus(message: String) {
+        appContext.sendBroadcast(android.content.Intent(ACTION_STATUS).setPackage(appContext.packageName).putExtra(EXTRA_STATUS, message))
+    }
+
+    companion object {
+        const val ACTION_STATUS = "com.avnish.blockblastbot.AUTOMATION_STATUS"
+        const val EXTRA_STATUS = "automation_status"
+        private const val PREFS = "block_blast_automation"
+        private const val KEY_CALIBRATED = "calibrated"
+        private const val REQUIRED_STABLE_FRAMES = 3
+    }
+}
+
+/** Normalized screen rectangles: board first, then the three tray-piece slots. */
+data class CalibrationConfig(val board: RectF, val pieces: List<RectF>) {
+    fun encode(): String = (listOf(board) + pieces).flatMap {
+        listOf(it.left, it.top, it.right, it.bottom)
+    }.joinToString(",")
+
+    companion object {
+        fun parse(value: String): CalibrationConfig? {
+            val numbers = value.split(",").mapNotNull { it.trim().toFloatOrNull() }
+            if (numbers.size != 16 || numbers.any { !it.isFinite() }) return null
+            val rects = numbers.chunked(4).map { RectF(it[0], it[1], it[2], it[3]) }
+            if (rects.any {
+                    it.left < 0f || it.top < 0f || it.right > 1f || it.bottom > 1f ||
+                        it.width() <= 0f || it.height() <= 0f
+                }) return null
+            return CalibrationConfig(rects.first(), rects.drop(1))
+        }
+
+        fun fromPreferences(preferences: android.content.SharedPreferences): CalibrationConfig? =
+            parse(preferences.getString(KEY_RECTANGLES, "") ?: "")
+
+        const val KEY_RECTANGLES = "normalized_rectangles"
+        const val PREFS = "block_blast_automation"
+    }
+}
