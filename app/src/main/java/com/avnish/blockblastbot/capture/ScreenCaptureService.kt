@@ -45,7 +45,18 @@ class ScreenCaptureService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_AUTOMATION_START) {
+            val started = automationEngine.start()
+            broadcastAutomationStatus(if (started) "Bot démarré. Analyse des images…" else "Calibration manquante ou invalide : configure les 16 coordonnées avant de démarrer.")
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_AUTOMATION_PAUSE) {
+            automationEngine.pause()
+            broadcastAutomationStatus("Bot en pause.")
+            return START_NOT_STICKY
+        }
         if (intent?.action == ACTION_STOP) {
+            automationEngine.pause()
             stopCapture()
             stopSelf()
             return START_NOT_STICKY
@@ -151,7 +162,12 @@ class ScreenCaptureService : Service() {
         }
     }
 
+    private fun broadcastAutomationStatus(message: String) {
+        sendBroadcast(Intent(GameAutomationEngine.ACTION_STATUS).setPackage(packageName).putExtra(GameAutomationEngine.EXTRA_STATUS, message))
+    }
+
     private fun stopCapture() {
+        if (::automationEngine.isInitialized) automationEngine.pause()
         imageReader?.setOnImageAvailableListener(null, null)
         virtualDisplay?.release()
         virtualDisplay = null
@@ -182,6 +198,8 @@ class ScreenCaptureService : Service() {
     companion object {
         const val ACTION_FRAME = "com.avnish.blockblastbot.CAPTURE_FRAME"
         const val ACTION_STOP = "com.avnish.blockblastbot.STOP_CAPTURE"
+        const val ACTION_AUTOMATION_START = "com.avnish.blockblastbot.AUTOMATION_START"
+        const val ACTION_AUTOMATION_PAUSE = "com.avnish.blockblastbot.AUTOMATION_PAUSE"
         const val EXTRA_RESULT_CODE = "capture_result_code"
         const val EXTRA_PERMISSION_DATA = "capture_permission_data"
         const val EXTRA_FRAME_COUNT = "capture_frame_count"
