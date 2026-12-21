@@ -46,6 +46,10 @@ class ScreenCaptureService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_AUTOMATION_START) {
+            if (projection == null) {
+                broadcastAutomationStatus("Autorise d’abord la capture d’écran. Le bot attend une capture active.")
+                return START_NOT_STICKY
+            }
             val started = automationEngine.start()
             broadcastAutomationStatus(if (started) "Bot démarré. Analyse des images…" else "Calibration manquante ou invalide : configure les 16 coordonnées avant de démarrer.")
             return START_NOT_STICKY
